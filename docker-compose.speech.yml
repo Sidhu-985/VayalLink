@@ -1,0 +1,11 @@
+# Optional: real Malayalam/English voice through Google Cloud Speech.
+# Put your service-account key at ./keys/google-speech.json (git-ignored), then:
+#   docker compose -f docker-compose.yml -f docker-compose.speech.yml up --build
+services:
+  backend:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/keys/google-speech.json
+      STT_PROVIDER: google
+      TTS_PROVIDER: google
+    volumes:
+      - ./keys/google-speech.json:/run/keys/google-speech.json:ro

@@ -1,0 +1,37 @@
+# One command:  docker compose up --build
+# Then open     http://localhost:8080
+#
+# No keys are needed. Without them the app uses the built-in rule engine to
+# understand typed requests, and the microphone shows "speech not set up".
+# Optional extras (see README "Optional keys"):
+#   AI understanding: put GOOGLE_GEMINI_API_KEY in a .env file next to this one.
+#   Voice: docker compose -f docker-compose.yml -f docker-compose.speech.yml up --build
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"          # also reachable from a phone on the same network
+    environment:
+      GOOGLE_GEMINI_API_KEY: ${GOOGLE_GEMINI_API_KEY:-}
+      AUTO_CONFIRM_BOOKINGS: ${AUTO_CONFIRM_BOOKINGS:-0}
+    volumes:
+      - vayallink-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  web:
+    build: ./flutter_app
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  vayallink-data:

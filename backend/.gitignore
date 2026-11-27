@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+vayallink.db
+.env
+venv/
+
+# secrets and local data
+keys/
+*.json.key
+vayallink*.db
+.pytest_cache/

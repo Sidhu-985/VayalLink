@@ -1,0 +1,259 @@
+# Regression set for /api/intent.
+#
+# Each case lists only the fields that matter; unlisted fields are not checked.
+# `known_gap` marks behaviour the rule engine can't do yet (planned for the AI
+# engine / calendar work). Those cases are reported as xfail, not failures.
+#
+# Run:  .venv/Scripts/python.exe -m pytest tests -q
+
+# ---------------------------------------------------------------- English
+- text: I need a tractor tomorrow morning in Palakkad
+  expect: {action: book, equipment: tractor, date: tomorrow, time: morning, location: Palakkad, missing_fields: []}
+- text: Book a power tiller for today afternoon
+  expect: {action: book, equipment: power_tiller, date: today, time: afternoon}
+- text: need sprayer day after tomorrow evening at Thrissur
+  expect: {action: book, equipment: sprayer, date: day_after_tomorrow, time: evening, location: Thrissur}
+- text: can you book a harvester for next monday
+  expect: {action: book, equipment: harvester, date: monday}
+- text: I want a water pump on Friday for 3 acres
+  expect: {action: book, equipment: irrigation_pump, date: friday, field_size: 3}
+- text: I want to plough my field tomorrow
+  expect: {action: book, equipment: tractor, date: tomorrow}
+- text: harvest my paddy on Saturday in Kottayam
+  expect: {action: book, equipment: harvester, date: saturday, location: Kottayam}
+- text: Is there any pump free this week?
+  expect: {action: find_dates, equipment: irrigation_pump, date: null}
+- text: book JCB for my land
+  expect: {action: book, equipment: null, unsupported_equipment: jcb}
+- text: I need a drone for my farm
+  expect: {action: book, equipment: null, unsupported_equipment: drone}
+- text: cancel my booking
+  expect: {action: cancel}
+- text: what is my booking status
+  expect: {action: status}
+- text: where is my booking
+  expect: {action: status}
+- text: Show my bookings
+  expect: {action: status}
+- text: check booking
+  expect: {action: status}
+- text: tomorrow
+  expect: {action: null, date: tomorrow}
+- text: Palakkad
+  expect: {action: null, location: Palakkad}
+- text: two acres
+  expect: {field_size: 2}
+- text: fourteen acres
+  expect: {field_size: 14}
+  known_gap: the rule engine only parses number words up to ten (it must not misread this as 10)
+- text: 50 cent field
+  expect: {field_size: 0.5}
+- text: 150 cents of paddy
+  expect: {field_size: 1.5}
+- text: Book tractor today, 2.5 acres
+  expect: {equipment: tractor, date: today, field_size: 2.5}
+- text: need tractor in Calicut
+  expect: {equipment: tractor, location: Kozhikode}
+- text: tractor at Alleppey tomorrow
+  expect: {equipment: tractor, date: tomorrow, location: Alappuzha}
+- text: I came from Kochi, need a harvester
+  expect: {equipment: harvester, location: Ernakulam}
+- text: My tractor is available tomorrow, 700 rupees per hour
+  expect: {action: add_availability, equipment: tractor, date: tomorrow, price_per_hour: 700}
+- text: rent a rotavator for Sunday
+  expect: {action: book, equipment: power_tiller, date: sunday}
+- text: I need a combine harvester any time tomorrow
+  expect: {equipment: harvester, date: tomorrow, time: any}
+- text: power tiller
+  expect: {action: book, equipment: power_tiller}
+- text: tractor
+  expect: {action: book, equipment: tractor}
+- text: I need it on Monday
+  expect: {action: book, equipment: null, date: monday}
+- text: I want to book
+  expect: {action: book, missing_fields: [equipment, date, location]}
+- text: thank you
+  expect: {action: chat, equipment: null}
+- text: hello
+  expect: {action: chat}
+- text: ""
+  expect: {action: null}
+- text: book tractor for 25th December
+  expect: {equipment: tractor, date: "2026-12-25"}
+  known_gap: calendar dates need the date model from Phase 3 / AI engine from Phase 2
+- text: I need a tractor next week
+  expect: {equipment: tractor, date: next_week}
+  known_gap: relative ranges ("next week") need calendar dates
+- text: I don't want to cancel, book a tractor
+  expect: {action: book, equipment: tractor}
+  known_gap: negation needs the AI engine
+
+# ---------------------------------------------------------------- Manglish
+- text: Nale ravile oru tractor venam, Palakkad
+  expect: {action: book, equipment: tractor, date: tomorrow, time: morning, location: Palakkad}
+- text: Nale oru power tiller venam, 2 acre
+  expect: {action: book, equipment: power_tiller, date: tomorrow, field_size: 2, missing_fields: [location]}
+- text: marunale harvester venam Thrissur
+  expect: {equipment: harvester, date: day_after_tomorrow, location: Thrissur}
+- text: innu uchakku pump venam
+  expect: {equipment: irrigation_pump, date: today, time: afternoon}
+- text: tractor venam
+  expect: {action: book, equipment: tractor, missing_fields: [date, location]}
+- text: randu acre vayal uzhanam
+  expect: {action: book, equipment: tractor, field_size: 2}
+- text: ente booking enthayi
+  expect: {action: status}
+- text: booking cancel cheyyanam
+  expect: {action: cancel}
+- text: booking raddu cheyyu
+  expect: {action: cancel}
+- text: ente tractor nale free aanu, hourinu 700 rupees
+  expect: {action: add_availability, equipment: tractor, date: tomorrow, price_per_hour: 700}
+- text: vaikunneram sprayer venam Kollam
+  expect: {equipment: sprayer, time: evening, location: Kollam}
+- text: Velliyazhcha koythinu harvester venam
+  expect: {equipment: harvester, date: friday}
+- text: marunnadi cheyyan yanthram venam
+  expect: {action: book, equipment: sprayer}
+- text: motor venam vellam adikkan
+  expect: {action: book, equipment: irrigation_pump}
+- text: nilam orukkan tractor kittumo
+  expect: {action: book, equipment: tractor}
+- text: thinkal ravile tiller venam Kannur
+  expect: {equipment: power_tiller, date: monday, time: morning, location: Kannur}
+- text: naale evening tractor Malappuram moonu ekkar
+  expect: {equipment: tractor, date: tomorrow, time: evening, location: Malappuram, field_size: 3}
+- text: evide ninnu aanu tractor varunnathu
+  expect: {equipment: tractor, date: null}
+- text: shani pump venam
+  expect: {equipment: irrigation_pump, date: saturday}
+- text: njayar harvester
+  expect: {equipment: harvester, date: sunday}
+- text: 50 cent vayal uzhanam nale
+  expect: {equipment: tractor, field_size: 0.5, date: tomorrow}
+- text: JCB venam
+  expect: {action: book, unsupported_equipment: jcb, equipment: null}
+- text: Palghat il tractor
+  expect: {equipment: tractor, location: Palakkad}
+- text: eppo venelum pump mathi
+  expect: {equipment: irrigation_pump, time: any}
+- text: mattannal tiller venam
+  expect: {equipment: power_tiller, date: day_after_tomorrow}
+
+# ---------------------------------------------------------------- Malayalam
+- text: എനിക്ക് നാളെ രാവിലെ ഒരു പവർ ടില്ലർ വേണം. എന്റെ ഒരു ഏക്കർ വയൽ ആണ്. Palakkad.
+  expect: {action: book, equipment: power_tiller, date: tomorrow, time: morning, field_size: 1, location: Palakkad}
+- text: എനിക്ക് നാളെ ഒരു ട്രാക്ടർ വേണം
+  expect: {action: book, equipment: tractor, date: tomorrow, missing_fields: [location]}
+- text: എന്റെ ബുക്കിങ് റദ്ദാക്കണം
+  expect: {action: cancel}
+- text: ബുക്കിങ് റദ്ദാക്കുക
+  expect: {action: cancel}
+- text: എന്റെ ബുക്കിങ് സ്റ്റാറ്റസ് എന്താണ്?
+  expect: {action: status}
+- text: എന്റെ ബുക്കിങ് എന്തായി
+  expect: {action: status}
+- text: മറുനാളെ ഹാർവെസ്റ്റർ വേണം തൃശ്ശൂർ
+  expect: {equipment: harvester, date: day_after_tomorrow, location: Thrissur}
+- text: മറ്റന്നാൾ പമ്പ് വേണം
+  expect: {equipment: irrigation_pump, date: day_after_tomorrow}
+- text: ഇന്ന് ഉച്ചയ്ക്ക് സ്പ്രേയർ വേണം
+  expect: {equipment: sprayer, date: today, time: afternoon}
+- text: വൈകുന്നേരം ട്രാക്ടർ വേണം കോഴിക്കോട്
+  expect: {equipment: tractor, time: evening, location: Kozhikode}
+- text: രണ്ട് ഏക്കർ വയൽ ഉഴുതുമറിക്കണം
+  expect: {action: book, equipment: tractor, field_size: 2}
+- text: കൊയ്ത്തിന് യന്ത്രം വേണം
+  expect: {action: book, equipment: harvester}
+- text: നനയ്ക്കാൻ മോട്ടോർ വേണം
+  expect: {action: book, equipment: irrigation_pump}
+- text: മരുന്നടിക്കാൻ യന്ത്രം വേണം
+  expect: {action: book, equipment: sprayer}
+- text: ഒരു യന്ത്രം വേണം
+  expect: {action: book, equipment: null}
+- text: തിങ്കളാഴ്ച ട്രാക്ടർ വേണം
+  expect: {equipment: tractor, date: monday}
+- text: ശനിയാഴ്ച രാവിലെ ടില്ലർ
+  expect: {equipment: power_tiller, date: saturday, time: morning}
+- text: ഞായറാഴ്ച പമ്പ് വേണം
+  expect: {equipment: irrigation_pump, date: sunday}
+- text: വ്യാഴാഴ്ച ഹാർവെസ്റ്റർ വേണം
+  expect: {equipment: harvester, date: thursday}
+- text: ബുധനാഴ്ച സ്പ്രേയർ വേണം
+  expect: {equipment: sprayer, date: wednesday}
+- text: എന്റെ ട്രാക്ടർ നാളെ ലഭ്യമാണ്. മണിക്കൂറിന് 700 രൂപ
+  expect: {action: add_availability, equipment: tractor, date: tomorrow, price_per_hour: 700}
+- text: ട്രാക്ടറിന് എത്ര രൂപയാണ്
+  expect: {equipment: tractor}
+- text: തൃശ്ശൂരിൽ ട്രാക്ടർ വേണം
+  expect: {equipment: tractor, location: Thrissur}
+- text: പാലക്കാട് ജില്ലയിൽ പമ്പ് വേണം
+  expect: {equipment: irrigation_pump, location: Palakkad}
+- text: ഇന്നലെ ബുക്ക് ചെയ്ത ട്രാക്ടർ
+  expect: {date: null}
+- text: ജെസിബി വേണം
+  expect: {action: book, unsupported_equipment: jcb}
+- text: മൂന്ന് ഏക്കർ നിലം ഒരുക്കണം
+  expect: {action: book, equipment: tractor, field_size: 3}
+- text: നന്ദി
+  expect: {action: chat, equipment: null}
+- text: എനിക്ക് ഒരു ട്രാക്ടർ വേണം, എറണാകുളം
+  expect: {equipment: tractor, location: Ernakulam}
+- text: ഡ്രോൺ വേണം മരുന്നടിക്കാൻ
+  expect: {equipment: sprayer, unsupported_equipment: drone}
+- text: അര ഏക്കർ വയൽ
+  expect: {field_size: 0.5}
+  known_gap: fractions in words ("അര" = half) aren't parsed yet
+
+# ---------------------------------------------------------------- Mixed script
+- text: nale oru ട്രാക്ടർ venam
+  expect: {equipment: tractor, date: tomorrow}
+- text: എനിക്ക് tomorrow tractor വേണം Thrissur
+  expect: {action: book, equipment: tractor, date: tomorrow, location: Thrissur, missing_fields: []}
+- text: booking status എന്താണ്
+  expect: {action: status}
+- text: നാളെ harvester കിട്ടുമോ
+  expect: {action: book, equipment: harvester, date: tomorrow}
+- text: pump innu venam Wayanad
+  expect: {equipment: irrigation_pump, date: today, location: Wayanad}
+
+# ---------------------------------------------------------------- Real Google STT output
+# Transcripts returned by Google Speech-to-Text (ml-IN, default model + phrase
+# hints) for synthesized test sentences on 2026-11-20. STT spells some words
+# differently from typed Malayalam (എൻറെ, ബുക്കിംഗ്, തൃശൂർ, digits for numbers).
+- text: എനിക്ക് നാളെ രാവിലെ ഒരു ട്രാക്ടർ വേണം പാലക്കാട്
+  expect: {action: book, equipment: tractor, date: tomorrow, time: morning, location: Palakkad, missing_fields: []}
+- text: മറ്റന്നാൾ 2 ഏക്കർ ഇന്ന് പവർ ടില്ലർ വേണം
+  expect: {action: book, equipment: power_tiller, date: day_after_tomorrow, field_size: 2}
+- text: മറ്റന്നാൾ രണ്ടേക്കറിൽ പവർടില്ലർ വേണം
+  expect: {action: book, equipment: power_tiller, date: day_after_tomorrow}
+- text: തൃശ്ശൂർ ഹാർവെസ്റ്റർ കിട്ടുമോ
+  expect: {action: book, equipment: harvester, location: Thrissur}
+- text: തൃശൂരിൽ ഹാർവെസ്റ്റർ കിട്ടു
+  expect: {equipment: harvester, location: Thrissur}
+- text: എൻറെ ബുക്കിങ് റദ്ദാക്കണം
+  expect: {action: cancel}
+- text: എൻറെ ബുക്കിംഗ് റദ്ദാക്കി
+  expect: {action: cancel}
+- text: ഇന്നു വൈകുന്നേരം സ്പ്രേയർ വേണം
+  expect: {action: book, equipment: sprayer, date: today, time: evening}
+
+# ---------------------------------------------------------------- Conversation (2026-11-21)
+- text: I need a discount
+  expect: {action: chat}
+- text: tractor vila kurakkamo
+  expect: {action: chat, equipment: tractor}
+- text: വില കുറച്ച് തരാമോ
+  expect: {action: chat}
+- text: this is too expensive
+  expect: {action: chat}
+- text: what can you do
+  expect: {action: chat}
+- text: look for any other dates on that same week
+  expect: {action: find_dates}
+- text: വേറെ ദിവസം നോക്കാമോ
+  expect: {action: find_dates}
+- text: next week tractor kittumo
+  expect: {action: find_dates, equipment: tractor}
+- text: when is a harvester free
+  expect: {action: find_dates, equipment: harvester}

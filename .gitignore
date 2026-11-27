@@ -1,0 +1,28 @@
+# Secrets — never commit
+.env
+**/.env
+keys/
+*.json.key
+*service-account*.json
+*-speech.json
+
+# Local data
+*.db
+backend/.venv/
+backend/venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build output and tools
+flutter_app/build/
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+.idea/
+*.iml
+.vscode/
+
+# Review artefacts made for chat reviews
+review-bundle/
+vayallink-source.zip

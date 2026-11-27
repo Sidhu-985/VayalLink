@@ -1,0 +1,22 @@
+# VayalLink backend dependencies
+fastapi>=0.110
+uvicorn[standard]>=0.27
+sqlalchemy[asyncio]>=2.0   # [asyncio] pulls in greenlet (required by the async engine)
+aiosqlite>=0.19
+python-multipart>=0.0.6
+pydantic>=2.6
+
+# Speech providers. The backend auto-detects which to use:
+#   - z-ai CLI: works where the `z-ai` command is on PATH (e.g. the dev sandbox).
+#   - Google Cloud: used automatically when GOOGLE_APPLICATION_CREDENTIALS is set
+#     and the z-ai CLI is absent. Gives production-grade Malayalam (ml-IN) STT/TTS.
+# Google libraries are included as hard deps so a fresh `pip install -r requirements.txt`
+# gives you working speech I/O once you set GOOGLE_APPLICATION_CREDENTIALS.
+google-cloud-speech>=2.27
+google-cloud-texttospeech>=2.16
+
+# Optional — only if you switch DATABASE_URL to PostgreSQL:
+# asyncpg
+
+# Loads backend/.env (keys and settings)
+python-dotenv>=1.0
