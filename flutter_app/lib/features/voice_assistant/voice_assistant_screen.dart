@@ -439,6 +439,9 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
       // Follow-up answers ("tomorrow", "Palakkad") fill the open draft's gaps.
       var d = continuing ? _draft!.mergedWith(intent) : intent;
       d = d.copyWith(action: 'book', location: d.location ?? AppState.instance.defaultLocation);
+      // Answer to "Is this correct?" that changes nothing ("yes, just book
+      // it, thanks"): that's a yes, not a reason to read the same summary again.
+      if (_awaitingConfirm && continuing && _sameRequest(_draft!, d)) return _confirmRequest();
       setState(() {
         _draft = d;
         _awaitingConfirm = false;
@@ -488,6 +491,13 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
       after: _awaitingConfirm ? VoiceState.confirmation : VoiceState.idle,
     );
   }
+
+  static bool _sameRequest(IntentResult a, IntentResult b) =>
+      a.equipment == b.equipment &&
+      (a.dateIso ?? a.date) == (b.dateIso ?? b.date) &&
+      a.time == b.time &&
+      a.fieldSize == b.fieldSize &&
+      a.location == b.location;
 
   Future<void> _confirmRequest() async {
     final d = _draft;
