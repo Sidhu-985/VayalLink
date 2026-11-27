@@ -143,6 +143,7 @@ class BookingOut(BaseModel):
     equipment_label: str
     provider_id: str
     provider_name: Optional[str]
+    provider_name_en: Optional[str] = None     # (new) English/transliterated name
     date: Optional[str]                        # word for the coming week, else ISO
     date_label: str
     time: Optional[str]

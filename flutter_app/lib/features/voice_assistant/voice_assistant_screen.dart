@@ -580,8 +580,8 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
       });
       _reply(
         booked.isPending
-            ? tr('അഭ്യർത്ഥന ${booked.providerName ?? 'ദാതാവിന്'} അയച്ചു. അവർ സ്വീകരിക്കുമ്പോൾ "എന്റെ ബുക്കിങ്ങുകൾ"-ൽ കാണാം. മറ്റെന്തെങ്കിലും വേണോ?',
-                'Request sent to ${booked.providerName ?? 'the provider'}. You will see it in My Bookings once they accept. Anything else?')
+            ? tr('അഭ്യർത്ഥന ${booked.providerDisplay ?? 'ദാതാവിന്'} അയച്ചു. അവർ സ്വീകരിക്കുമ്പോൾ "എന്റെ ബുക്കിങ്ങുകൾ"-ൽ കാണാം. മറ്റെന്തെങ്കിലും വേണോ?',
+                'Request sent to ${booked.providerDisplay ?? 'the provider'}. You will see it in My Bookings once they accept. Anything else?')
             : tr('ബുക്കിങ് പൂർത്തിയായി! "എന്റെ ബുക്കിങ്ങുകൾ"-ൽ കാണാം. മറ്റെന്തെങ്കിലും വേണോ?',
                 'Your booking is done! You can see it in My Bookings. Anything else?'),
         kind: _Kind.booked,
@@ -866,7 +866,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
     const ml = ['തിങ്കൾ', 'ചൊവ്വ', 'ബുധൻ', 'വ്യാഴം', 'വെള്ളി', 'ശനി', 'ഞായർ'];
     final d = DateTime.tryParse(b.serviceDate ?? '');
     final day = d == null ? '' : '${en[d.weekday - 1]} ${ml[d.weekday - 1]} ${b.serviceDate}';
-    return [b.id, b.equipmentLabel, day, b.date ?? '', timeLabels[b.time ?? 'any'] ?? '', b.providerName ?? '',
+    return [b.id, b.equipmentLabel, day, b.date ?? '', timeLabels[b.time ?? 'any'] ?? '', b.providerName ?? '', b.providerNameEn ?? '',
             statusLabels[b.status] ?? b.status]
         .where((x) => x.isNotEmpty)
         .join(' · ');
@@ -991,7 +991,7 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
   }
 
   void _speakStatus(BookingModel b) {
-    final who = b.providerName ?? tr('ദാതാവ്', 'the provider');
+    final who = b.providerDisplay ?? tr('ദാതാവ്', 'the provider');
     final state = switch (b.status) {
       'pending' => tr('$who-ന്റെ മറുപടി കാത്തിരിക്കുന്നു', 'waiting for $who to accept'),
       'confirmed' => tr('$who ഉറപ്പാക്കി', 'confirmed by $who'),

@@ -115,7 +115,7 @@ class _BookingCardState extends State<BookingCard> {
                 DetailRow(
                   icon: widget.showFarmer ? Icons.person_outline_rounded : Icons.storefront_outlined,
                   label: widget.showFarmer ? tr('കർഷകൻ', 'Farmer') : tr('ദാതാവ്', 'Provider'),
-                  value: widget.showFarmer ? b.farmerName : (b.providerName ?? '—'),
+                  value: widget.showFarmer ? b.farmerName : (b.providerDisplay ?? '—'),
                 ),
                 if (b.location != null)
                   DetailRow(icon: Icons.place_outlined, label: tr('സ്ഥലം', 'Location'), value: b.location!),

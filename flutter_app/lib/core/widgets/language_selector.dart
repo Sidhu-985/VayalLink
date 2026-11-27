@@ -11,8 +11,15 @@ class LanguageSelector extends StatelessWidget {
   const LanguageSelector({super.key, this.compact = false});
   final bool compact;
 
+  // Listens to AppState itself: as a const widget it is not rebuilt by its
+  // parent, so without this the highlight stayed on the old language.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: AppState.instance,
+        builder: (context, _) => _build(),
+      );
+
+  Widget _build() {
     final state = AppState.instance;
     final langs = compact ? const [Lang.ml, Lang.en] : Lang.values;
     return Semantics(

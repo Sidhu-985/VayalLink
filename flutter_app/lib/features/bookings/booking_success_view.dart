@@ -108,8 +108,8 @@ class _BookingSuccessViewState extends State<BookingSuccessView> with SingleTick
                       AppSpacing.gapXs,
                       Text(
                         _pending
-                            ? tr('${widget.booking.providerName ?? 'ദാതാവ്'} സ്വീകരിക്കുമ്പോൾ ബുക്കിങ് ഉറപ്പാകും. "എന്റെ ബുക്കിങ്ങുകൾ"-ൽ നില കാണാം.',
-                                'Your booking is confirmed once ${widget.booking.providerName ?? 'the provider'} accepts. Track it in My Bookings.')
+                            ? tr('${widget.booking.providerDisplay ?? 'ദാതാവ്'} സ്വീകരിക്കുമ്പോൾ ബുക്കിങ് ഉറപ്പാകും. "എന്റെ ബുക്കിങ്ങുകൾ"-ൽ നില കാണാം.',
+                                'Your booking is confirmed once ${widget.booking.providerDisplay ?? 'the provider'} accepts. Track it in My Bookings.')
                             : tr('ദാതാവിനെ അറിയിച്ചിട്ടുണ്ട്.', 'The provider has been notified.'),
                         style: AppTypography.supporting,
                         textAlign: TextAlign.center,
@@ -153,7 +153,7 @@ class _BookingSuccessViewState extends State<BookingSuccessView> with SingleTick
                               StatusChip(status: b.status),
                             ]),
                             AppSpacing.gapXs,
-                            DetailRow(icon: Icons.storefront_outlined, label: tr('ദാതാവ്', 'Provider'), value: b.providerName ?? '—'),
+                            DetailRow(icon: Icons.storefront_outlined, label: tr('ദാതാവ്', 'Provider'), value: b.providerDisplay ?? '—'),
                             DetailRow(
                               icon: Icons.event_rounded,
                               label: tr('തീയതി', 'Date & time'),

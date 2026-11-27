@@ -90,6 +90,7 @@ async def booking_out(db: AsyncSession, b: Booking) -> dict:
     if b.unit_id:
         unit = await db.get(EquipmentUnit, b.unit_id)
         unit_label = unit.label if unit else None
+    provider = await db.get(Provider, b.provider_id) if b.provider_id else None
     return {
         "id": b.id,
         "farmer_name": b.farmer_name,
@@ -97,6 +98,7 @@ async def booking_out(db: AsyncSession, b: Booking) -> dict:
         "equipment_label": EQUIPMENT_LABELS.get(b.equipment_type, b.equipment_type),
         "provider_id": b.provider_id,
         "provider_name": b.provider_name,
+        "provider_name_en": provider.name_en if provider else None,
         "date": legacy_date_value(b.service_date) if b.service_date else b.date,
         "date_label": date_label(b.service_date) if b.service_date else (b.date or ""),
         "time": b.time,

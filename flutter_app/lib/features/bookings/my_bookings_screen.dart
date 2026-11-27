@@ -63,7 +63,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   void _announceChanges(List<BookingModel> fresh) {
     for (final b in fresh) {
       if (_lastStatus[b.id] != 'pending') continue;
-      final provider = b.providerName ?? tr('ദാതാവ്', 'The provider');
+      final provider = b.providerDisplay ?? tr('ദാതാവ്', 'The provider');
       String? msg;
       if (b.status == 'confirmed') {
         msg = tr('$provider ബുക്കിങ് സ്വീകരിച്ചു! ${dateName(b.date)} ${equipmentName(b.equipmentType)} ഉറപ്പായി.',
@@ -178,8 +178,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   void _listen(BookingModel b) {
     _snack(tr('വായിച്ചു കേൾപ്പിക്കുന്നു...', 'Reading booking aloud...'));
     TtsService(AppState.instance.api).speak(tr(
-      'ബുക്കിങ് ${b.id}. ${equipmentName(b.equipmentType)}, ദാതാവ് ${b.providerName}, ${dateName(b.date)} ${timeName(b.time)}. തുക ${b.price} രൂപ. നില: ${statusName(b.status)}.',
-      'Booking ${b.id}. ${equipmentName(b.equipmentType)} from ${b.providerName}, ${dateName(b.date)}, ${timeName(b.time)}. Estimated ${b.price} rupees. Status: ${statusName(b.status)}.',
+      'ബുക്കിങ് ${b.id}. ${equipmentName(b.equipmentType)}, ദാതാവ് ${b.providerDisplay}, ${dateName(b.date)} ${timeName(b.time)}. തുക ${b.price} രൂപ. നില: ${statusName(b.status)}.',
+      'Booking ${b.id}. ${equipmentName(b.equipmentType)} from ${b.providerDisplay}, ${dateName(b.date)}, ${timeName(b.time)}. Estimated ${b.price} rupees. Status: ${statusName(b.status)}.',
     ));
   }
 

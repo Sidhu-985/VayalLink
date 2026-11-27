@@ -40,7 +40,7 @@ set as an environment variable on the service, typed only in your terminal.
 From the project root (the folder with `Dockerfile` and `docker-compose.yml`):
 
 ```powershell
-gcloud run deploy vayallink --source . --region asia-south1 --allow-unauthenticated --max-instances 1 --memory 1Gi --timeout 120 --set-env-vars "STT_PROVIDER=google,TTS_PROVIDER=google,GOOGLE_SPEECH_ADC=1,RATE_LIMIT_PER_MIN=30,RATE_LIMIT_PER_DAY=500,AUTO_CONFIRM_BOOKINGS=1"
+gcloud run deploy vayallink --source . --region asia-south1 --allow-unauthenticated --max-instances 1 --memory 1Gi --timeout 120 --set-env-vars "STT_PROVIDER=google,TTS_PROVIDER=google,GOOGLE_SPEECH_ADC=1,RATE_LIMIT_PER_MIN=30,RATE_LIMIT_PER_DAY=500,AUTO_CONFIRM_BOOKINGS=0"
 ```
 
 - Answer **Y** if it offers to create an Artifact Registry repository.

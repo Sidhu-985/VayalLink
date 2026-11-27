@@ -1,4 +1,7 @@
-/// Booking model + create request — mirror backend/app/schemas.py.
+// Booking model + create request — mirror backend/app/schemas.py.
+import '../config/app_state.dart';
+import '../config/constants.dart';
+
 class BookingModel {
   BookingModel({
     required this.id,
@@ -7,6 +10,7 @@ class BookingModel {
     required this.equipmentLabel,
     required this.providerId,
     this.providerName,
+    this.providerNameEn,
     this.date,
     required this.dateLabel,
     this.time,
@@ -28,6 +32,15 @@ class BookingModel {
   final String equipmentLabel;
   final String providerId;
   final String? providerName;
+
+  /// English/transliterated provider name (e.g. "Suresh").
+  final String? providerNameEn;
+
+  /// Provider name in the app's current language: Malayalam script for
+  /// മലയാളം, the English spelling for English and Manglish.
+  String? get providerDisplay => AppState.instance.lang == Lang.ml
+      ? (providerName ?? providerNameEn)
+      : (providerNameEn ?? providerName);
   final String? date;
   final String dateLabel;
   final String? time;
@@ -55,6 +68,7 @@ class BookingModel {
         equipmentLabel: j['equipment_label'] as String,
         providerId: j['provider_id'] as String,
         providerName: j['provider_name'] as String?,
+        providerNameEn: j['provider_name_en'] as String?,
         date: j['date'] as String?,
         dateLabel: j['date_label'] as String,
         time: j['time'] as String?,
