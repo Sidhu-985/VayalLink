@@ -1394,6 +1394,18 @@ class _VoiceAssistantScreenState extends State<VoiceAssistantScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // What the browser recogniser has heard so far.
+                if (state == VoiceState.listening && _voice.partialText.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: Text(
+                      _voice.partialText,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
                 // Live listening waveform
                 SizedBox(
                   height: 32,

@@ -28,7 +28,9 @@ cd vayallink
 docker compose up --build
 ```
 
-Then open **http://localhost:8080**. The first build takes several minutes
+Then open **http://localhost:8080** in Chrome or Edge.
+
+**Live demo (no install):** https://vayallink-452034711810.asia-south1.run.app The first build takes several minutes
 (it downloads the Flutter SDK image and compiles the web app); later starts
 take seconds. The backend API is also at http://localhost:8000
 (`/health`, `/docs`).
@@ -44,7 +46,17 @@ and kept in a Docker volume. To start fresh: `docker compose down -v`.
 | Search, real availability, calendar, other free days | ✅ | ✅ |
 | Booking, owner accept/decline, cancel, reschedule, no double booking | ✅ | ✅ |
 | Rain warning (Open-Meteo, free, no key) | ✅ | ✅ |
-| Speaking to the app / spoken replies | Shows "Voice input isn't set up on the server yet" | ✅ Google Cloud Speech `ml-IN` / `en-IN` |
+| Speaking to the app (Malayalam / English) | ✅ in **Chrome or Edge**: the browser's built-in speech recognition (allow the microphone) | ✅ Google Cloud Speech `ml-IN` / `en-IN` on the server (better Malayalam) |
+| Spoken replies | ✅ browser voice where the computer has one for the language (English almost always; Malayalam only if installed) | ✅ Google Wavenet voices |
+
+### How voice works without keys
+
+The local backend borrows Google speech and Gemini from a hosted copy of
+VayalLink (`CLOUD_AI_URL` in `docker-compose.yml`, see
+[docs/DEPLOY_CLOUD_RUN.md](docs/DEPLOY_CLOUD_RUN.md)). Bookings stay on your
+machine. If the hosted copy can't be reached, voice falls back to the
+browser's built-in recognition (Chrome/Edge) and understanding falls back to
+the rule engine, so the app always works.
 
 ### Optional keys
 
@@ -55,6 +67,10 @@ and kept in a Docker volume. To start fresh: `docker compose down -v`.
   service-account key at `keys/google-speech.json` (git-ignored), then run
   `docker compose -f docker-compose.yml -f docker-compose.speech.yml up --build`.
   Browsers allow the microphone on `http://localhost`.
+
+Without the Google key, voice still works in Chrome or Edge through the
+browser's own recogniser (no key needed). Firefox has none, so it shows a
+message and you can type instead.
 
 `GET /api/capabilities` shows which of these are active.
 

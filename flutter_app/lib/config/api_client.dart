@@ -30,7 +30,7 @@ class ApiClient {
 
   /// GET /api/capabilities — which speech services the server can use.
   Future<ServerCapabilities> capabilities() async {
-    final res = await http.get(Uri.parse('$baseUrl/api/capabilities')).timeout(const Duration(seconds: 8));
+    final res = await http.get(Uri.parse('$baseUrl/api/capabilities')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       throw ApiException('capabilities failed: ${res.statusCode}');
     }

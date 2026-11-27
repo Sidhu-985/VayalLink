@@ -13,11 +13,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from starlette.background import BackgroundTask
 
+from . import cloud_relay
 from . import intent as intent_module
+from . import limits
 from . import intent_gemini
 from . import lifecycle
 from . import speech_config
@@ -46,6 +49,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+app.add_middleware(limits.RateLimit)
 
 app.include_router(marketplace_router)
 app.include_router(weather_router)
@@ -88,11 +93,24 @@ async def capabilities():
     "voice isn't set up, please type" instead of "I didn't understand"."""
     stt = speech_config.configured_provider("stt")
     tts = speech_config.configured_provider("tts")
+    engine = intent_module.active_engine()
+    cloud = None
+    if cloud_relay.enabled() and (stt is None or tts is None or engine == "rule"):
+        # No key here: borrow from the hosted server if it answers.
+        caps = await cloud_relay.capabilities()
+        cloud = {"url": cloud_relay.base_url(), "reachable": caps is not None}
+        if stt is None and await cloud_relay.available("stt"):
+            stt = "cloud"
+        if tts is None and await cloud_relay.available("tts"):
+            tts = "cloud"
+        if engine == "rule" and await cloud_relay.available("intent"):
+            engine = "cloud-gemini"
     return {
         "stt": {"available": stt is not None, "provider": stt},
         "tts": {"available": tts is not None, "provider": tts},
-        "intent_engine": intent_module.active_engine(),
+        "intent_engine": engine,
         "gemini": intent_gemini.status(),
+        "cloud": cloud,
     }
 
 
@@ -103,6 +121,10 @@ async def capabilities():
 async def extract_intent(req: IntentRequest):
     """Extract structured booking intent from transcribed/typed text."""
     context = req.context.model_dump() if req.context else None
+    if intent_module.active_engine() == "rule" and await cloud_relay.available("intent"):
+        remote = await cloud_relay.extract_intent(req.model_dump(mode="json"))
+        if remote is not None:
+            return remote
     providers = await _provider_directory()
     # The Gemini call is blocking I/O; keep it off the event loop.
     return await asyncio.to_thread(intent_module.extract_intent, req.text, req.lang, context, providers)
@@ -128,16 +150,27 @@ async def speech_to_text(file: UploadFile = File(...), lang: str = Form("ml-IN")
     provider transcribes Malayalam correctly. Defaults to ml-IN.
     """
     if speech_config.configured_provider("stt") is None:
+        if cloud_relay.enabled():
+            audio = await file.read(limits.MAX_AUDIO_BYTES + 1)
+            if len(audio) > limits.MAX_AUDIO_BYTES:
+                raise HTTPException(status_code=413, detail="recording too long")
+            result = await cloud_relay.transcribe(audio, file.filename or "audio.wav", lang)
+            if result is not None:
+                return JSONResponse(result)
         raise HTTPException(status_code=503, detail=speech_config.unavailable_detail("stt"))
     suffix = Path(file.filename or "audio.wav").suffix or ".wav"
     fd, tmp_path = tempfile.mkstemp(prefix="vl_stt_", suffix=suffix)
     os.close(fd)
     try:
+        size = 0
         with open(tmp_path, "wb") as f:
             while True:
                 chunk = await file.read(1024 * 64)
                 if not chunk:
                     break
+                size += len(chunk)
+                if size > limits.MAX_AUDIO_BYTES:
+                    raise HTTPException(status_code=413, detail="recording too long")
                 f.write(chunk)
         result = stt_module.transcribe(tmp_path, lang)
         return JSONResponse(result)
@@ -154,7 +187,13 @@ async def speech_to_text(file: UploadFile = File(...), lang: str = Form("ml-IN")
 @app.post("/api/tts")
 async def text_to_speech(req: TTSRequest):
     """Synthesize speech for the given text; returns a .wav audio file."""
+    if len(req.text) > limits.MAX_TTS_CHARS:
+        raise HTTPException(status_code=413, detail="text too long")
     if speech_config.configured_provider("tts") is None:
+        if cloud_relay.enabled():
+            audio = await cloud_relay.synthesize(req.text, req.lang or "ml")
+            if audio is not None:
+                return Response(content=audio, media_type="audio/wav")
         raise HTTPException(status_code=503, detail=speech_config.unavailable_detail("tts"))
     try:
         audio_path = tts_module.synthesize(req.text, req.lang or "ml")
@@ -172,3 +211,12 @@ def _remove_quietly(path: str) -> None:
         os.unlink(path)
     except OSError:
         pass
+
+
+# ---------------------------------------------------------------------------
+# Web app (Cloud Run image): serve the Flutter web build from the same origin.
+# Mounted last so every /api route above wins.
+# ---------------------------------------------------------------------------
+_web_dir = os.getenv("WEB_DIR")
+if _web_dir and os.path.isdir(_web_dir):
+    app.mount("/", StaticFiles(directory=_web_dir, html=True), name="web")

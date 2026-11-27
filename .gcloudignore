@@ -1,0 +1,21 @@
+# Never upload secrets or local data to Google Cloud Build.
+.env
+**/.env
+keys/
+*.json.key
+*service-account*.json
+*-speech.json
+*.db
+*.zip
+.git/
+review-bundle/
+backend/.venv/
+backend/tests/
+**/__pycache__/
+.pytest_cache/
+flutter_app/build/
+flutter_app/.dart_tool/
+flutter_app/android/
+flutter_app/ios/
+.idea/
+*.iml

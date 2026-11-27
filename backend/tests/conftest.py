@@ -16,3 +16,7 @@ os.environ["AUTO_CONFIRM_BOOKINGS"] = "1"
 # Never call Gemini from unit tests, even though backend/.env has a key
 # (set before app/__init__ loads .env, which doesn't override existing vars).
 os.environ["GOOGLE_GEMINI_API_KEY"] = ""
+# Never borrow from a hosted server in tests (tests/test_cloud_relay.py fakes it).
+os.environ["CLOUD_AI_URL"] = ""
+for _v in ("RATE_LIMIT_PER_MIN", "RATE_LIMIT_PER_DAY"):
+    os.environ.pop(_v, None)

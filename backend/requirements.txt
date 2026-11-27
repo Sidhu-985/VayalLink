@@ -20,3 +20,6 @@ google-cloud-texttospeech>=2.16
 
 # Loads backend/.env (keys and settings)
 python-dotenv>=1.0
+
+# Talks to a hosted VayalLink for voice/AI when this copy has no keys (CLOUD_AI_URL)
+httpx>=0.27

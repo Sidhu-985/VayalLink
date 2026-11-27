@@ -1,8 +1,9 @@
 # One command:  docker compose up --build
 # Then open     http://localhost:8080
 #
-# No keys are needed. Without them the app uses the built-in rule engine to
-# understand typed requests, and the microphone shows "speech not set up".
+# No keys are needed. Voice and AI come from the hosted VayalLink in
+# CLOUD_AI_URL; if that is unreachable, the app uses the browser's own voice
+# (Chrome/Edge) and the built-in rule engine.
 # Optional extras (see README "Optional keys"):
 #   AI understanding: put GOOGLE_GEMINI_API_KEY in a .env file next to this one.
 #   Voice: docker compose -f docker-compose.yml -f docker-compose.speech.yml up --build
@@ -13,6 +14,9 @@ services:
       - "8000:8000"          # also reachable from a phone on the same network
     environment:
       GOOGLE_GEMINI_API_KEY: ${GOOGLE_GEMINI_API_KEY:-}
+      # Hosted VayalLink that lends Google voice + Gemini to keyless copies.
+      # If it's unreachable the app falls back to the browser's voice and the rule engine.
+      CLOUD_AI_URL: ${CLOUD_AI_URL:-https://vayallink-452034711810.asia-south1.run.app}
       AUTO_CONFIRM_BOOKINGS: ${AUTO_CONFIRM_BOOKINGS:-0}
     volumes:
       - vayallink-data:/data

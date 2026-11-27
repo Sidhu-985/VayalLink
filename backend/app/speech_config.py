@@ -16,6 +16,9 @@ def _usable(provider: str) -> bool:
     if provider == "zai":
         return shutil.which("z-ai") is not None
     if provider == "google":
+        # On Google Cloud Run the service's own identity is used (no key file).
+        if os.getenv("GOOGLE_SPEECH_ADC") == "1":
+            return True
         path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
         return bool(path) and os.path.isfile(path)
     return False
