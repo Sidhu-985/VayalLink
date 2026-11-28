@@ -48,8 +48,13 @@ class VoiceController extends ChangeNotifier {
   /// speech key on the server).
   bool _browserListening = false;
 
-  /// What has been heard so far (browser recogniser only).
+  /// What has been heard so far: from the browser recogniser, or (while the
+  /// server transcribes) from a caption-only browser recogniser.
   String partialText = '';
+
+  /// True while a caption-only browser recogniser runs next to the server
+  /// recording. Its text is only shown; the server's transcript is used.
+  bool _captioning = false;
   bool get isBusy => _state == VoiceState.processing || _state == VoiceState.listening;
 
   void setState(VoiceState s) {
@@ -72,6 +77,7 @@ class VoiceController extends ChangeNotifier {
       throw VoiceUnavailable(tr('മൈക്രോഫോൺ അനുമതി വേണം.', 'Microphone permission is needed.'));
     }
     await _stt.start();
+    _startCaption();
     level = 0;
     _ampSub?.cancel();
     _ampSub = AudioService.instance.amplitudeStream().listen((a) {
@@ -93,6 +99,7 @@ class VoiceController extends ChangeNotifier {
       _browserListening = false;
       return BrowserSpeech.instance.stop();
     }
+    _stopCaption();
     try {
       return await _stt.stopAndTranscribe();
     } on SpeechUnavailableException {
@@ -157,9 +164,34 @@ class VoiceController extends ChangeNotifier {
         'Voice input server-il set up cheythittilla. Type cheyyu.',
       );
 
+  /// Live caption while the server records: Chrome/Edge on a computer only.
+  /// On phones two recognisers can fight over the microphone, so we skip it.
+  void _startCaption() {
+    partialText = '';
+    final b = BrowserSpeech.instance;
+    if (!kIsWeb || !b.canListen) return;
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      return;
+    }
+    _captioning = true;
+    b.start(AppState.instance.lang.sttLocale, onPartial: (t) {
+      if (!_captioning) return;
+      partialText = t;
+      _notify();
+    }).catchError((Object _) {}); // a caption failure never affects recording
+  }
+
+  void _stopCaption() {
+    if (!_captioning) return;
+    _captioning = false;
+    BrowserSpeech.instance.cancel();
+  }
+
   Future<void> cancelListening() async {
     await _ampSub?.cancel();
     _ampSub = null;
+    _stopCaption();
     if (_browserListening) {
       _browserListening = false;
       await BrowserSpeech.instance.cancel();
@@ -190,6 +222,7 @@ class VoiceController extends ChangeNotifier {
     _disposed = true;
     _ampSub?.cancel();
     _stt.cancel();
+    _stopCaption();
     if (_browserListening) BrowserSpeech.instance.cancel();
     super.dispose();
   }

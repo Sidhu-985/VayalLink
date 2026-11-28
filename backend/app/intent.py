@@ -259,6 +259,49 @@ def _price(t: str) -> Optional[int]:
     return None
 
 
+# Month names: English (full and short), Manglish uses the same, Malayalam script.
+_MONTHS = [
+    ("january", "jan", "ജനുവരി"), ("february", "feb", "ഫെബ്രുവരി"),
+    ("march", "mar", "മാർച്ച്"), ("april", "apr", "ഏപ്രിൽ"), ("may", "may", "മേയ്"),
+    ("june", "jun", "ജൂൺ"), ("july", "jul", "ജൂലൈ"), ("august", "aug", "ഓഗസ്റ്റ്"),
+    ("september", "sep", "സെപ്റ്റംബർ"), ("october", "oct", "ഒക്ടോബർ"),
+    ("november", "nov", "നവംബർ"), ("december", "dec", "ഡിസംബർ"),
+]
+_ORD = r"(?:st|nd|rd|th|ന്|-?ന്)?"
+
+
+def _explicit_date(t: str, today=None) -> Optional[str]:
+    """ISO date from "December 1st", "1st of Dec", "dec 1", "ഡിസംബർ 1",
+    "1/12" (day/month). A date already past this year means next year."""
+    from datetime import date as _date
+    from .timeutil import today_ist
+    today = today or today_ist()
+    found = None
+    for month, (full, short, ml) in enumerate(_MONTHS, start=1):
+        names = "|".join(re.escape(n) for n in (full, short, _norm(ml), ml))
+        mname = rf"(?<![a-z])(?:{names})(?:il|ile|inu)?(?![a-z])"
+        m = (re.search(rf"(\d{{1,2}}){_ORD}\s*(?:of\s+)?{mname}", t)
+             or re.search(rf"{mname}\.?\s*(\d{{1,2}}){_ORD}(?!\d)(?!\s*(?:acre|ekk|ഏക്ക|cent|സെന്))", t))
+        if m:
+            found = (month, int(m.group(1)))
+            break
+    if not found:
+        m = re.search(r"(?<![\d.])(\d{1,2})[/-](\d{1,2})(?![\d/-])", t)
+        if m:
+            found = (int(m.group(2)), int(m.group(1)))
+    if not found:
+        return None
+    month, day = found
+    for year in (today.year, today.year + 1):
+        try:
+            d = _date(year, month, day)
+        except ValueError:
+            return None
+        if d >= today:
+            return d.isoformat()
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Rule-based extractor
 # ---------------------------------------------------------------------------
@@ -324,7 +367,7 @@ def extract_intent_rule(text: str, providers: Optional[list] = None) -> dict:
 
     intent["equipment"] = equipment
     intent["unsupported_equipment"] = unsupported
-    intent["date"] = _first_match(t, DATE_VOCAB)
+    intent["date"] = _explicit_date(t) or _first_match(t, DATE_VOCAB)
     intent["time"] = _first_match(t, TIME_VOCAB)
     intent["field_size"] = _field_size(t)
     intent["location"] = _location(t)

@@ -80,7 +80,6 @@
   expect: {action: null}
 - text: book tractor for 25th December
   expect: {equipment: tractor, date: "2026-12-25"}
-  known_gap: calendar dates need the date model from Phase 3 / AI engine from Phase 2
 - text: I need a tractor next week
   expect: {equipment: tractor, date: next_week}
   known_gap: relative ranges ("next week") need calendar dates

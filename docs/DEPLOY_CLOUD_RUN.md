@@ -54,6 +54,19 @@ type it only here, never in a file in the repo):
 gcloud run services update vayallink --region asia-south1 --update-env-vars GOOGLE_GEMINI_API_KEY=PASTE_YOUR_NEW_KEY
 ```
 
+## Redeploy after code changes
+
+Run this from the same folder. It keeps every setting already on the service,
+including the Gemini key:
+
+```powershell
+gcloud run deploy vayallink --source . --region asia-south1
+```
+
+Do **not** repeat the first deploy command with `--set-env-vars`: that flag
+replaces all settings and deletes the Gemini key (the app then falls back to
+the simpler rule engine).
+
 ## Check it
 
 Open `https://YOUR-SERVICE-URL/api/capabilities`. You want:
