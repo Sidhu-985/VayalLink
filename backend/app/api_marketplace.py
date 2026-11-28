@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import availability as av
+from . import cloud_relay
 from . import geo
 from .constants import BOOKING_STATUS_LABELS, EQUIPMENT_LABELS, TIME_LABELS
 from .database import get_db
@@ -612,7 +613,17 @@ async def assistant_pick(req: PickRequest):
     {"choice": <option id> | null, "engine": "gemini" | "rule"}. null means
     "not clear": the app asks again or treats the words as a new request."""
     from . import assistant_pick as ap
+    if await _use_cloud_assistant():
+        remote = await cloud_relay.pick(req.model_dump(mode="json"))
+        if remote is not None:
+            return remote
     return await asyncio.to_thread(ap.pick, req.text, [o.model_dump() for o in req.options], req.kind)
+
+
+async def _use_cloud_assistant() -> bool:
+    """No Gemini key here, but a hosted VayalLink with one is reachable."""
+    from . import intent_gemini
+    return not intent_gemini.api_key() and await cloud_relay.available("intent")
 
 
 class ReplyRequest(BaseModel):
@@ -632,6 +643,11 @@ async def assistant_reply(req: ReplyRequest, db: AsyncSession = Depends(get_db))
     Returns {reply, show_provider_id, engine}."""
     from . import assistant_reply as ar
     from .intent import extract_intent_rule
+
+    if await _use_cloud_assistant():
+        remote = await cloud_relay.reply(req.model_dump(mode="json"))
+        if remote is not None:
+            return remote
 
     draft = req.draft or {}
     equipment = draft.get("equipment") or extract_intent_rule(req.text).get("equipment")

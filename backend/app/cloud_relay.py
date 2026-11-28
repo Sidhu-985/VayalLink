@@ -3,8 +3,9 @@
 A copy of VayalLink started without keys (for example by hackathon judges with
 `docker compose up`) can still talk with Google voices: when CLOUD_AI_URL
 points at a hosted VayalLink that has the keys, speech-to-text,
-text-to-speech and request understanding are forwarded there. Bookings and
-availability always stay local.
+text-to-speech, request understanding and the assistant's conversational
+answers (small talk, "which one did you mean") are forwarded there, so the
+replies match the hosted site. Bookings and availability always stay local.
 
 Every call fails soft: if the hosted server is slow, asleep or out of quota,
 these functions return None and the caller falls back (the browser's own
@@ -114,3 +115,33 @@ async def extract_intent(payload: dict) -> Optional[dict]:
         pass
     _mark_down()
     return None
+
+
+async def _post_json(path: str, payload: dict, timeout: float) -> Optional[dict]:
+    url = base_url()
+    if url is None:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as c:
+            r = await c.post(f"{url}{path}", json=payload)
+        if r.status_code == 200:
+            data = r.json()
+            if data.get("engine") == "gemini":
+                data["engine"] = "cloud-gemini"
+                return data
+            return None  # the hosted server fell back too; answer locally
+    except Exception:
+        pass
+    _mark_down()
+    return None
+
+
+async def reply(payload: dict) -> Optional[dict]:
+    """The hosted assistant's answer to a conversational turn (same request
+    body as /api/assistant/reply), so a keyless copy talks like the live site."""
+    return await _post_json("/api/assistant/reply", payload, timeout=10)
+
+
+async def pick(payload: dict) -> Optional[dict]:
+    """The hosted assistant's reading of "the second one", "Joy's tractor"."""
+    return await _post_json("/api/assistant/pick", payload, timeout=8)

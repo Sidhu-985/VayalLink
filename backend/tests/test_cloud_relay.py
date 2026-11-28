@@ -69,3 +69,36 @@ def test_size_caps_and_rate_limit(monkeypatch):
     codes = [client.post("/api/intent", json={"text": "hello", "lang": "en"},
                          headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_keyless_copy_borrows_the_hosted_conversation(keyless, monkeypatch):
+    monkeypatch.delenv("GOOGLE_GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    _cloud(monkeypatch, up=True)
+    seen = {}
+
+    async def reply(payload):
+        seen["reply"] = payload
+        return {"reply": "Yes, I can hear you clearly.", "show_provider_id": None, "engine": "cloud-gemini"}
+
+    async def pick(payload):
+        seen["pick"] = payload
+        return {"choice": "b", "engine": "cloud-gemini"}
+
+    monkeypatch.setattr(cloud_relay, "reply", reply)
+    monkeypatch.setattr(cloud_relay, "pick", pick)
+    r = client.post("/api/assistant/reply", json={"text": "can you hear me?", "lang": "en"}).json()
+    assert r["reply"].startswith("Yes, I can hear you") and r["engine"] == "cloud-gemini"
+    assert seen["reply"]["text"] == "can you hear me?"
+    r = client.post("/api/assistant/pick", json={"text": "Joy's one", "kind": "provider",
+                                                  "options": [{"id": "a", "label": "Suresh"},
+                                                              {"id": "b", "label": "Joy"}]}).json()
+    assert r == {"choice": "b", "engine": "cloud-gemini"}
+
+
+def test_conversation_falls_back_when_cloud_away(keyless, monkeypatch):
+    monkeypatch.delenv("GOOGLE_GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    _cloud(monkeypatch, up=False)
+    r = client.post("/api/assistant/reply", json={"text": "can you hear me?", "lang": "en"}).json()
+    assert r["engine"] == "rule" and r["reply"]
