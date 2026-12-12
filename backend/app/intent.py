@@ -526,8 +526,50 @@ def _with_iso_date(intent: dict) -> dict:
     return intent
 
 
+# "How much is a tractor?" with no day is a price question, not a booking:
+# answer it (assistant reply, real rates) instead of asking "which day?".
+PRICE_QUESTION = ["എത്ര രൂപ", "എത്രയാ", "എത്രയാണ്", "എത്ര ആണ്", "എത്ര ആകും", "എത്രയാകും", "വില എത്ര",
+                  "നിരക്ക് എത്ര", "ethra", "ethrya", "how much", "what is the rate", "what's the rate",
+                  "price of", "cost of", "rate enthu", "rate entha"]
+
+
+def _price_question_only(intent: dict, text: str) -> dict:
+    if (intent.get("action") in ("book", None) and not intent.get("date") and not intent.get("field_size")
+            and not intent.get("time") and any(w in text.lower() for w in PRICE_QUESTION)):
+        intent = dict(intent, action="chat", missing_fields=[])
+    return intent
+
+
 def extract_intent(text: str, lang: Optional[str] = None, context: Optional[dict] = None,
                    providers: Optional[list] = None) -> dict:
+    """Understand one farmer turn (see _extract), then treat a bare price
+    question as a question rather than a half-filled booking."""
+    out = _extract(text, lang, context, providers)
+    out = _correction_of_open_request(out, text or "", context)
+    # Mid-booking, "how much?" is still about that booking: the app's draft
+    # keeps it, and the reply quotes the price for it.
+    return _price_question_only(out, text or "")
+
+
+# Words that point at an existing booking rather than the request being made.
+EXISTING_BOOKING = ["booking", "booked", "ബുക്കിങ്", "ബുക്കിംഗ്", "ബുക്ക് ചെയ്ത", "ബുക്ക്‌ ചെയ്ത"]
+
+
+def _correction_of_open_request(intent: dict, text: str, context: Optional[dict]) -> dict:
+    """"No wait, make it Sunday" while a request is still open (not yet sent)
+    corrects that request; it isn't "move one of my bookings". Unless the
+    farmer names a booking, a reschedule here becomes an edit of the draft."""
+    draft = (context or {}).get("draft") or {}
+    if (intent.get("action") == "reschedule" and draft.get("equipment")
+            and not any(w in text.lower() for w in EXISTING_BOOKING)):
+        intent = dict(intent, action="book", booking_date=None,
+                      equipment=intent.get("equipment") or draft.get("equipment"),
+                      missing_fields=[])
+    return intent
+
+
+def _extract(text: str, lang: Optional[str] = None, context: Optional[dict] = None,
+             providers: Optional[list] = None) -> dict:
     """Extract structured intent from text.
 
     gemini: AI extraction with conversation context; on any failure (timeout,

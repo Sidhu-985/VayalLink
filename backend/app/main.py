@@ -121,7 +121,8 @@ async def capabilities():
 async def extract_intent(req: IntentRequest):
     """Extract structured booking intent from transcribed/typed text."""
     context = req.context.model_dump() if req.context else None
-    if intent_module.active_engine() == "rule" and await cloud_relay.available("intent"):
+    if (intent_module.active_engine() == "rule" and not limits.ai_budget_exceeded()
+            and await cloud_relay.available("intent")):
         remote = await cloud_relay.extract_intent(req.model_dump(mode="json"))
         if remote is not None:
             return remote

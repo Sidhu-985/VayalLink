@@ -66,9 +66,43 @@ def test_hosted_server_away_falls_back(keyless, monkeypatch):
 def test_size_caps_and_rate_limit(monkeypatch):
     assert client.post("/api/tts", json={"text": "x" * 1500, "lang": "en"}).status_code == 413
     monkeypatch.setenv("RATE_LIMIT_PER_MIN", "2")
-    codes = [client.post("/api/intent", json={"text": "hello", "lang": "en"},
-                         headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(3)]
-    assert codes == [200, 200, 429]
+    ip = {"x-forwarded-for": "203.0.113.9"}
+    codes = [client.post("/api/intent", json={"text": "hello", "lang": "en"}, headers=ip).status_code
+             for _ in range(3)]
+    # Over the limit, understanding still works: the free rule engine answers.
+    assert codes == [200, 200, 200]
+    r = client.post("/api/intent", json={"text": "tractor tomorrow in Palakkad 2 acres", "lang": "en"},
+                    headers=ip).json()
+    assert r["engine"] == "rule" and r["equipment"] == "tractor"
+    assert client.post("/api/assistant/reply", json={"text": "thank you", "lang": "en"},
+                       headers=ip).status_code == 200
+    # Paid speech still refuses (the app then uses the browser's own speech).
+    assert client.post("/api/tts", json={"text": "hi", "lang": "en"}, headers=ip).status_code == 429
+
+
+def test_over_limit_skips_gemini(monkeypatch):
+    from app import intent_gemini
+    monkeypatch.setenv("INTENT_ENGINE", "gemini")
+    monkeypatch.setenv("GOOGLE_GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("RATE_LIMIT_PER_MIN", "1")
+    called = []
+
+    def fake_urlopen(*a, **k):
+        called.append(1)
+        raise OSError("no network in tests")
+
+    monkeypatch.setattr(intent_gemini.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(intent_gemini, "_paused_until", 0.0)
+    ip = {"x-forwarded-for": "203.0.113.77"}
+    with TestClient(app) as c:   # runs startup, so the tables exist
+        c.post("/api/intent", json={"text": "hello", "lang": "en"}, headers=ip)   # within budget
+        monkeypatch.setattr(intent_gemini, "_paused_until", 0.0)  # forget the fake network error
+        n = len(called)
+        r = c.post("/api/intent", json={"text": "harvester on saturday in Thrissur", "lang": "en"},
+                   headers=ip).json()
+    assert len(called) == n                       # Gemini was not called
+    assert r["engine"] == "rule" and r["equipment"] == "harvester"
+    assert "rate limit" in (r.get("fallback_reason") or "")
 
 
 def test_keyless_copy_borrows_the_hosted_conversation(keyless, monkeypatch):

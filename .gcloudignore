@@ -19,3 +19,9 @@ flutter_app/android/
 flutter_app/ios/
 .idea/
 *.iml
+
+# Private notes: never upload.
+FINALE_PREP.md
+TRIP_PLAN.md
+VIDEO_SCRIPT.md
+TWILIO_PLAN.md

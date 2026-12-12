@@ -183,6 +183,9 @@ def generate_json(system: str, prompt: str, schema: dict) -> dict:
     key = api_key()
     if not key:
         raise GeminiUnavailable("GOOGLE_GEMINI_API_KEY is not set")
+    from .limits import ai_budget_exceeded
+    if ai_budget_exceeded():
+        raise GeminiUnavailable("rate limit for this address reached: using the built-in rule engine")
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
